@@ -1,3 +1,5 @@
+//hassan ali
+//bscs26036
 #ifndef PICTURE_H
 #define PICTURE_H
 
