@@ -305,7 +305,81 @@ int endx, endy;
 bool drawing = false;
 
 float currentZoom = 1.0;
+void blueTint(Picture& img)
+{
+    int y = 0;
 
+    while (y < img.H)
+    {
+        int x = 0;
+
+        while (x < img.W)
+        {
+            int v = img.pic[y][x][2] + 30;
+
+            if (v > 255)
+            {
+                v = 255;
+            }
+
+            img.pic[y][x][2] = v;
+
+            x++;
+        }
+
+        y++;
+    }
+}
+void redTint(Picture& img)
+{
+    int y = 0;
+
+    while (y < img.H)
+    {
+        int x = 0;
+
+        while (x < img.W)
+        {
+            int v = img.pic[y][x][0] + 30;
+
+            if (v > 255)
+            {
+                v = 255;
+            }
+
+            img.pic[y][x][0] = v;
+
+            x++;
+        }
+
+        y++;
+    }
+}
+void GreenTint(Picture& img)
+{
+    int y = 0;
+
+    while (y < img.H)
+    {
+        int x = 0;
+
+        while (x < img.W)
+        {
+            int v = img.pic[y][x][1] + 30;
+
+            if (v > 255)
+            {
+                v = 255;
+            }
+
+            img.pic[y][x][1] = v;
+
+            x++;
+        }
+
+        y++;
+    }
+}
 int main()
 {
     img.W = 1000;
@@ -415,6 +489,18 @@ int main()
                     setGrey();
                 else if (pos.x >= 550 && pos.x <= 585)
                     setNavyblue();
+                else if (pos.x >= 200 && pos.x <= 280)
+                    shape = 5;
+                else if (pos.x >= 290 && pos.x <= 360)
+                    shape = 6;
+                //bluetint
+                else if (pos.x >= 610 && pos.x <= 690)
+                    blueTint(img);
+                //redtint
+                else if (pos.x >= 700 && pos.x <= 780)
+                    redTint(img);
+                else if (pos.x >= 800 && pos.x <= 880)
+                    GreenTint(img);
             }
 
             // First toolbar line
@@ -496,7 +582,7 @@ int main()
         }
 
         // Start rectangle or circle
-        if (is_mouse_left_pressed() && (shape == 1 || shape == 2 || shape==4))
+        if (is_mouse_left_pressed() && (shape == 1 || shape == 2 || shape==4 || shape==5 || shape==6 ))
         {
             Position pos = get_mouse_pos();
 
@@ -623,6 +709,93 @@ int main()
                             img.pic[y][x][0] = brushRed;
                             img.pic[y][x][1] = brushGreen;
                             img.pic[y][x][2] = brushBlue;
+                        }
+
+                        x++;
+                    }
+
+                    y++;
+                }
+            }
+            else if (shape == 5)
+            {
+                int x1 = startx;
+                int y1 = starty;
+                int x2 = endx;
+                int y2 = endy;
+
+                int dx = abs(x2 - x1);
+                int dy = abs(y2 - y1);
+
+                int steps = dx;
+
+                if (dy > dx)
+                    steps = dy;
+
+                if (steps == 0)
+                    steps = 1;
+
+                float x = x1;
+                float y = y1;
+
+                float xIncrement = (float)(x2 - x1) / steps;
+                float yIncrement = (float)(y2 - y1) / steps;
+
+                int i = 0;
+
+                while (i <= steps)
+                {
+                    if (x >= 0 && x < img.W &&
+                        y >= 0 && y < img.H)
+                    {
+                        img.pic[(int)y][(int)x][0] = brushRed;
+                        img.pic[(int)y][(int)x][1] = brushGreen;
+                        img.pic[(int)y][(int)x][2] = brushBlue;
+                    }
+
+                    x += xIncrement;
+                    y += yIncrement;
+                    i++;
+                }
+            }
+            else if (shape == 6)
+            {
+                int dx = endx - startx;
+                int dy = endy - starty;
+                int radius = sqrt(dx * dx + dy * dy);
+
+                int y;
+
+                if (endy < starty)
+                    y = starty - radius;
+                else
+                    y = starty;
+
+                int lastY;
+
+                if (endy < starty)
+                    lastY = starty;
+                else
+                    lastY = starty + radius;
+
+                while (y <= lastY)
+                {
+                    int x = startx - radius;
+
+                    while (x <= startx + radius)
+                    {
+                        int a = x - startx;
+                        int b = y - starty;
+
+                        if (a * a + b * b <= radius * radius &&
+                            a * a + b * b >= (radius - 1) * (radius - 1))
+                        {
+                            if (x >= 0 && x < img.W && y >= 0 && y < img.H)
+                            {
+                                img.pic[y][x][0] = brushRed;
+                                img.pic[y][x][1] = brushGreen;
+                                img.pic[y][x][2] = brushBlue;
+                            }
                         }
 
                         x++;

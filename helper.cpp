@@ -112,12 +112,27 @@ void drawToolbar()
     // Close button
     DrawRectangle(965, 10, 30, 38, RED);
     DrawText("X", 974, 18, 22, WHITE);
+    // Line button
+    DrawRectangle(200, 58, 80, 35, WHITE);
+    DrawText("Line", 215, 66, 18, BLACK);
+    // Arc button
+    DrawRectangle(290, 58, 70, 35, WHITE);
+    DrawText("Arc", 295, 66, 18, BLACK);
+    //bluetint
+    DrawRectangle(610, 58, 80, 35, WHITE);
+    DrawText("Blue Tint", 615, 66, 16, BLUE);
+    //redTint
+    DrawRectangle(700, 58, 80, 35, WHITE);
+    DrawText("Red Tint", 705, 66, 16, RED);
+    // greenTint
+    DrawRectangle(800, 58, 80, 35, WHITE);
+    DrawText("GreenTint", 805, 66, 16, GREEN);
 }
 bool display(Picture& img, int fps) {
     if (g_window_closed) return false;
 
     int w = clamp_int(img.W, 100, 1000);
-    int h = clamp_int(img.H, 100, 1000);
+    int h = clamp_int(img.H, 100, 800);
 
     if (!g_window_open) {
         SetTraceLogLevel(LOG_NONE);   // hide raylib messages (use LOG_WARNING to see warnings)
