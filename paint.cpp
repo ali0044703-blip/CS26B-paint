@@ -5,12 +5,16 @@
 #include <iostream>
 #include <fstream>
 #include <cstdint>
+#include <cmath>
+
 using namespace std;
 
-Picture img; // You can load any bmp image into this Picture struct and display() will show it in a window.
+Picture img;
+
 unsigned char brushRed = 0;
 unsigned char brushGreen = 0;
 unsigned char brushBlue = 0;
+
 void setBlack()
 {
     brushRed = 0;
@@ -45,82 +49,132 @@ void setYellow()
     brushGreen = 255;
     brushBlue = 0;
 }
+
 void selectBrushColor(int key)
 {
     if (key == '1')
         setRed();
-
     else if (key == '2')
         setGreen();
-
     else if (key == '3')
         setBlue();
-
     else if (key == '4')
         setYellow();
-
     else if (key == '5')
         setBlack();
 }
-bool loadbmp(const char* filename, Picture& img) {
+
+bool loadbmp(const char* filename, Picture& img)
+{
     ifstream filein(filename, ios::binary);
-    if (!filein) {
+
+    if (!filein)
         return false;
-    }
+
     unsigned char header[54];
+
     filein.read((char*)header, 54);
-    if (!filein) {
+
+    if (!filein)
         return false;
-    }
-    if (header[0] != 'B' || header[1] != 'M') {
+
+    if (header[0] != 'B' || header[1] != 'M')
         return false;
-    }
-    if (header[28] != 24 || header[29] != 0) {
+
+    if (header[28] != 24 || header[29] != 0)
         return false;
-    }
-    if (header[30] != 0 || header[31] != 0 || header[32] != 0 || header[33] != 0){
+
+    if (header[30] != 0 || header[31] != 0 ||
+        header[32] != 0 || header[33] != 0)
         return false;
-    }
+
     int width = *(int*)&header[18];
     int height = *(int*)&header[22];
     int dataposition = *(int*)&header[10];
-    if (width <= 0 || height <= 0 || width > 1000 || height > 1000) {
+
+    if (width <= 0 || height <= 0 ||
+        width > img.W || height > img.H)
         return false;
-    }
-    if (dataposition > 54) {
+
+    if (dataposition < 54)
         return false;
-    }
+
     int padding = (4 - (width * 3) % 4) % 4;
-    unsigned char copy; 
+
+    unsigned char copy;
     int i = 0;
-    while (i < dataposition - 54) {
+
+    while (i < dataposition - 54)
+    {
         filein.read((char*)&copy, 1);
+
+        if (!filein)
+            return false;
+
         i++;
     }
-    img.W = width;
-    img.H = height;
+
+    // Set background
+    int row = 0;
+
+    while (row < img.H)
+    {
+        int col = 0;
+
+        while (col < img.W)
+        {
+            img.pic[row][col][0] = 180;
+            img.pic[row][col][1] = 180;
+            img.pic[row][col][2] = 180;
+
+            col++;
+        }
+
+        row++;
+    }
+
     int y = height - 1;
-    while (y >= 0) {
+
+    while (y >= 0)
+    {
         int x = 0;
-        while (x < width) {
+
+        while (x < width)
+        {
             unsigned char blue, green, red;
+
             filein.read((char*)&blue, 1);
             filein.read((char*)&green, 1);
             filein.read((char*)&red, 1);
+
+            if (!filein)
+                return false;
+
             img.pic[y][x][0] = red;
             img.pic[y][x][1] = green;
             img.pic[y][x][2] = blue;
+
             x++;
         }
+
         i = 0;
-        while (i < padding) {
+
+        while (i < padding)
+        {
             filein.read((char*)&copy, 1);
+
+            if (!filein)
+                return false;
+
             i++;
         }
+
         y--;
     }
+
     return true;
 }
+
 void openBMP(Picture& img)
 {
     char filename[100];
@@ -133,26 +187,127 @@ void openBMP(Picture& img)
     else
         cout << "Unable to open BMP image!" << endl;
 }
-int main() {
-    img.W = 900;
-    img.H = 900;
+
+bool savebmp(const char* filename, Picture& img)
+{
+    ofstream fileout(filename, ios::binary);
+
+    if (!fileout)
+        return false;
+
+    unsigned char header[54] = { 0 };
+
+    int padding = (4 - (img.W * 3) % 4) % 4;
+    int imagesize = (img.W * 3 + padding) * img.H;
+    int filesize = 54 + imagesize;
+
+    header[0] = 'B';
+    header[1] = 'M';
+
+    header[2] = filesize;
+    header[3] = filesize >> 8;
+    header[4] = filesize >> 16;
+    header[5] = filesize >> 24;
+
+    header[10] = 54;
+    header[14] = 40;
+
+    header[18] = img.W;
+    header[19] = img.W >> 8;
+    header[20] = img.W >> 16;
+    header[21] = img.W >> 24;
+
+    header[22] = img.H;
+    header[23] = img.H >> 8;
+    header[24] = img.H >> 16;
+    header[25] = img.H >> 24;
+
+    header[26] = 1;
+    header[28] = 24;
+
+    header[34] = imagesize;
+    header[35] = imagesize >> 8;
+    header[36] = imagesize >> 16;
+    header[37] = imagesize >> 24;
+
+    fileout.write((char*)header, 54);
+
+    if (!fileout)
+        return false;
+
+    unsigned char zero = 0;
+
+    int y = img.H - 1;
+
+    while (y >= 0)
+    {
+        int x = 0;
+
+        while (x < img.W)
+        {
+            unsigned char blue = img.pic[y][x][2];
+            unsigned char green = img.pic[y][x][1];
+            unsigned char red = img.pic[y][x][0];
+
+            fileout.write((char*)&blue, 1);
+            fileout.write((char*)&green, 1);
+            fileout.write((char*)&red, 1);
+
+            x++;
+        }
+
+        int i = 0;
+
+        while (i < padding)
+        {
+            fileout.write((char*)&zero, 1);
+            i++;
+        }
+
+        y--;
+    }
+
+    return true;
+}
+
+// Shape variables
+int shape = 0;
+
+int startx, starty;
+int endx, endy;
+
+bool drawing = false;
+
+float currentZoom = 1.0;
+
+int main()
+{
+    img.W = 1000;
+    img.H = 800;
 
     int y = 0;
-    while (y < img.H) {
+
+    while (y < img.H)
+    {
         int x = 0;
-        while (x < img.W) {
+
+        while (x < img.W)
+        {
             img.pic[y][x][0] = 255;
             img.pic[y][x][1] = 255;
             img.pic[y][x][2] = 225;
+
             x++;
         }
+
         y++;
     }
 
-    cout << "Hold left mouse: paint | Click: print position | Q: quit\n";
+    cout << "Hold left mouse: paint | Q: quit\n";
 
-    while (display(img, 60)) {
-        // is_key_pressed: true only ONCE per key press
+    while (display(img, 60))
+    {
+        // Keyboard colors
         if (is_key_pressed('1'))
             selectBrushColor('1');
 
@@ -168,49 +323,345 @@ int main() {
         if (is_key_pressed('5'))
             selectBrushColor('5');
 
-        if (is_key_pressed('Q')) {
-            close_display();   // display() returns false next time, so the loop ends
-        }
-        // Open BMP image
+        if (is_key_pressed('Q'))
+            close_display();
+
+        // Open BMP
         if (is_key_pressed('O'))
-        {
             openBMP(img);
+
+        // Save BMP
+        if (is_key_pressed('S'))
+        {
+            char filename[100];
+
+            cout << "Enter filename to save: ";
+            cin >> filename;
+
+            if (savebmp(filename, img))
+                cout << "Image saved successfully!" << endl;
+            else
+                cout << "Unable to save image!" << endl;
         }
 
-        // is_mouse_left_pressed: true only in the one frame the button goes down
-        if (is_mouse_left_pressed()) {
-            Position pos = get_mouse_pos();
-            cout << "Clicked at " << pos.x << ", " << pos.y
-                << " after " << get_time() << " seconds\n";
-        }
+        if (is_key_pressed('R'))
+            shape = 1;
 
-        // is_mouse_left_down: true in EVERY frame while the button is held
-        if (is_mouse_left_down()) {
+        if (is_key_pressed('P'))
+            shape = 0;
+
+        // Toolbar buttons
+        if (is_mouse_left_pressed())
+        {
             Position pos = get_mouse_pos();
 
-            // 5x5 patch (25 pixels around cursor), clamped to image bounds
-            int dy = -2;
-            while (dy <= 2) {
-                int dx = -2;
-                while (dx <= 2) {
-                    int px = pos.x + dx;
-                    int py = pos.y + dy;
-                    if (px >= 0 && px < img.W && py >= 0 && py < img.H) {
-                        img.pic[py][px][0] = brushRed;
-                        img.pic[py][px][1] = brushGreen;
-                        img.pic[py][px][2] = brushBlue;
-                    }
-                    dx++;
+            // Second toolbar line: Zoom
+            if (pos.y >= 58 && pos.y <= 93)
+            {
+                // Zoom In
+                if (pos.x >= 10 && pos.x <= 90)
+                {
+                    if (currentZoom < 3.0)
+                        currentZoom += 0.25;
+
+                    setZoom(currentZoom);
                 }
-                dy++;
+
+                // Zoom Out
+                else if (pos.x >= 100 && pos.x <= 180)
+                {
+                    if (currentZoom > 0.50)
+                        currentZoom -= 0.25;
+
+                    setZoom(currentZoom);
+                }
+            }
+
+            // First toolbar line
+            else if (pos.y <= 48)
+            {
+                if (pos.x >= 10 && pos.x <= 90)
+                    shape = 0;
+
+                else if (pos.x >= 100 && pos.x <= 190)
+                    shape = 1;
+                //for triangle
+                else if (pos.x >= 290 && pos.x <= 360)
+                    shape = 4;
+
+                else if (pos.x >= 200 && pos.x <= 280)
+                    shape = 2;
+
+                else if (pos.x >= 370 && pos.x <= 405)
+                    setRed();
+
+                else if (pos.x >= 415 && pos.x <= 450)
+                    setGreen();
+
+                else if (pos.x >= 460 && pos.x <= 495)
+                    setBlue();
+
+                else if (pos.x >= 505 && pos.x <= 540)
+                    setYellow();
+
+                else if (pos.x >= 550 && pos.x <= 585)
+                    setBlack();
+
+                // Open button
+                else if (pos.x >= 610 && pos.x <= 690)
+                    openBMP(img);
+
+                // Save button
+                else if (pos.x >= 700 && pos.x <= 780)
+                {
+                    char filename[100];
+
+                    cout << "Enter filename to save: ";
+                    cin >> filename;
+
+                    if (savebmp(filename, img))
+                        cout << "Image saved successfully!" << endl;
+                    else
+                        cout << "Unable to save image!" << endl;
+                }
+
+                // Eraser
+                else if (pos.x >= 800 && pos.x <= 880)
+                    shape = 3;
+
+                // Clear All
+                else if (pos.x >= 900 && pos.x <= 960)
+                {
+                    int y = 0;
+
+                    while (y < img.H)
+                    {
+                        int x = 0;
+
+                        while (x < img.W)
+                        {
+                            img.pic[y][x][0] = 255;
+                            img.pic[y][x][1] = 255;
+                            img.pic[y][x][2] = 225;
+
+                            x++;
+                        }
+
+                        y++;
+                    }
+                }
+            }
+        }
+
+        // Start rectangle or circle
+        if (is_mouse_left_pressed() && (shape == 1 || shape == 2 || shape==4))
+        {
+            Position pos = get_mouse_pos();
+
+            if (pos.y > 100)
+            {
+                startx = (int)(pos.x / currentZoom);
+                starty = (int)((pos.y - 100) / currentZoom);
+
+                drawing = true;
+            }
+        }
+
+        // Finish rectangle or circle
+        if (drawing && !is_mouse_left_down())
+        {
+            Position pos = get_mouse_pos();
+
+            endx = (int)(pos.x / currentZoom);
+            endy = (int)((pos.y - 100) / currentZoom);
+
+            drawing = false;
+
+            if (shape == 1)
+            {
+                int left = startx;
+                int right = endx;
+                int top = starty;
+                int down = endy;
+
+                if (left > right)
+                {
+                    int temp = left;
+                    left = right;
+                    right = temp;
+                }
+
+                if (top > down)
+                {
+                    int temp = top;
+                    top = down;
+                    down = temp;
+                }
+
+                int y = top;
+
+                while (y <= down)
+                {
+                    int x = left;
+
+                    while (x <= right)
+                    {
+                        if (x >= 0 && x < img.W &&
+                            y >= 0 && y < img.H)
+                        {
+                            img.pic[y][x][0] = brushRed;
+                            img.pic[y][x][1] = brushGreen;
+                            img.pic[y][x][2] = brushBlue;
+                        }
+
+                        x++;
+                    }
+
+                    y++;
+                }
+            }
+
+            // Circle
+            else if (shape == 2)
+            {
+                int dx = endx - startx;
+                int dy = endy - starty;
+
+                int radius = sqrt(dx * dx + dy * dy);
+
+                int y = starty - radius;
+
+                while (y <= starty + radius)
+                {
+                    int x = startx - radius;
+
+                    while (x <= startx + radius)
+                    {
+                        int a = x - startx;
+                        int b = y - starty;
+
+                        if (a * a + b * b <= radius * radius)
+                        {
+                            if (x >= 0 && x < img.W &&
+                                y >= 0 && y < img.H)
+                            {
+                                img.pic[y][x][0] = brushRed;
+                                img.pic[y][x][1] = brushGreen;
+                                img.pic[y][x][2] = brushBlue;
+                            }
+                        }
+
+                        x++;
+                    }
+
+                    y++;
+                }
+            }
+            //for triangle
+            else if (shape == 4)
+            {
+                int middle = (startx + endx) / 2;
+
+                int top = starty;
+                int bottom = endy;
+
+                int y = top;
+
+                while (y <= bottom)
+                {
+                    int width = (y - top) / 2;
+
+                    int x = middle - width;
+
+                    while (x <= middle + width)
+                    {
+                        if (x >= 0 && x < img.W &&
+                            y >= 0 && y < img.H)
+                        {
+                            img.pic[y][x][0] = brushRed;
+                            img.pic[y][x][1] = brushGreen;
+                            img.pic[y][x][2] = brushBlue;
+                        }
+
+                        x++;
+                    }
+
+                    y++;
+                }
+            }
+        }
+
+        // Brush
+        if (is_mouse_left_down() && shape == 0)
+        {
+            Position pos = get_mouse_pos();
+
+            if (pos.y > 100)
+            {
+                int dy = -2;
+
+                while (dy <= 2)
+                {
+                    int dx = -2;
+
+                    while (dx <= 2)
+                    {
+                        int px = (int)(pos.x / currentZoom) + dx;
+                        int py = (int)((pos.y - 100) / currentZoom) + dy;
+
+                        if (px >= 0 && px < img.W &&
+                            py >= 0 && py < img.H)
+                        {
+                            img.pic[py][px][0] = brushRed;
+                            img.pic[py][px][1] = brushGreen;
+                            img.pic[py][px][2] = brushBlue;
+                        }
+
+                        dx++;
+                    }
+
+                    dy++;
+                }
+            }
+        }
+
+        // Eraser
+        if (is_mouse_left_down() && shape == 3)
+        {
+            Position pos = get_mouse_pos();
+
+            if (pos.y > 100)
+            {
+                int dy = -7;
+
+                while (dy <= 7)
+                {
+                    int dx = -7;
+
+                    while (dx <= 7)
+                    {
+                        int px = (int)(pos.x / currentZoom) + dx;
+                        int py = (int)((pos.y - 100) / currentZoom) + dy;
+
+                        if (px >= 0 && px < img.W &&
+                            py >= 0 && py < img.H)
+                        {
+                            img.pic[py][px][0] = 255;
+                            img.pic[py][px][1] = 255;
+                            img.pic[py][px][2] = 225;
+                        }
+
+                        dx++;
+                    }
+
+                    dy++;
+                }
             }
         }
     }
 
     return 0;
 }
-
-
 /*
 Build and run on Windows (in the w64devkit terminal that comes with the raylib installer):
 g++ paint.cpp helper.cpp -o paint_app.exe -IC:/raylib/raylib/src -LC:/raylib/raylib/src -lraylib -lopengl32 -lgdi32 -lwinmm

@@ -22,9 +22,12 @@ struct Position {
 // close_display()). Use it as the condition of your main loop:
 //     while (display(img, 60)) { ... }
 bool display(Picture& img, int fps = 60);
-
+//for visualization on canvas
+void drawToolbar();
 // Closes the window. After this, display() returns false.
 void close_display();
+//for zooming
+void setZoom(float value);
 
 // ---------------------------------------------------------------------------
 // Mouse

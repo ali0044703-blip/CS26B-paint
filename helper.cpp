@@ -13,7 +13,7 @@ static Texture2D g_texture = {};
 static int g_tex_w = 0;
 static int g_tex_h = 0;
 static std::vector<Color> g_pixels;
-
+float zoom = 1.0;
 static int clamp_int(int val, int lo, int hi) {
     if (val < lo) return lo;
     if (val > hi) return hi;
@@ -61,7 +61,48 @@ static void sync_texture(const Picture& img) {
     g_tex_w = w;
     g_tex_h = h;
 }
+//visualization on canvas
+void drawToolbar()
+{
+    DrawRectangle(0, 0, 1000, 100, LIGHTGRAY);
 
+    DrawRectangle(10, 10, 80, 38, WHITE);
+    DrawText("Brush", 25, 19, 18, BLACK);
+
+    DrawRectangle(100, 10, 90, 38, WHITE);
+    DrawText("Rectangle", 105, 19, 16, BLACK);
+
+    DrawRectangle(200, 10, 80, 38, WHITE);
+    DrawText("Circle", 215, 19, 18, BLACK);
+    //traingle
+    DrawRectangle(290, 10, 70, 38, WHITE);
+    DrawText("Triangle", 295, 19, 16, BLACK);
+    
+    DrawRectangle(370, 10, 35, 35, RED);
+    DrawRectangle(415, 10, 35, 35, GREEN);
+    DrawRectangle(460, 10, 35, 35, BLUE);
+    DrawRectangle(505, 10, 35, 35, YELLOW);
+    DrawRectangle(550, 10, 35, 35, BLACK);
+    // Open button
+    DrawRectangle(610, 10, 80, 38, WHITE);
+    DrawText("Open", 628, 19, 18, BLACK);
+    // Save button
+    DrawRectangle(700, 10, 80, 38, WHITE);
+    DrawText("Save", 718, 19, 18, BLACK);
+    //eraser
+    DrawRectangle(800, 10, 80, 38, WHITE);
+    DrawText("Eraser", 810, 19, 18, BLACK);
+    //clear
+    DrawRectangle(900, 10, 60, 38, WHITE);
+    DrawText("Clear", 908, 19, 18, BLACK);
+    // Zoom In
+    DrawRectangle(10, 58, 80, 35, WHITE);
+    DrawText("Zoom +", 25, 66, 18, BLACK);
+
+    // Zoom Out
+    DrawRectangle(100, 58, 80, 35, WHITE);
+    DrawText("Zoom -", 105, 66, 18, BLACK);
+}
 bool display(Picture& img, int fps) {
     if (g_window_closed) return false;
 
@@ -105,7 +146,8 @@ bool display(Picture& img, int fps) {
     BeginDrawing();
     ClearBackground(RAYWHITE);
     if (g_texture.id != 0) {
-        DrawTexture(g_texture, 0, 0, WHITE);
+        DrawTextureEx(g_texture, { 0, 100 }, 0, zoom, WHITE);
+        drawToolbar();
     }
     EndDrawing();   // also reads new mouse/keyboard input
 
@@ -115,7 +157,10 @@ bool display(Picture& img, int fps) {
     }
     return true;
 }
-
+void setZoom(float value)
+{
+    zoom = value;
+}
 void close_display() {
     g_window_closed = true;
     if (!g_window_open) return;
