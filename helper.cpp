@@ -83,6 +83,13 @@ void drawToolbar()
     DrawRectangle(460, 10, 35, 35, BLUE);
     DrawRectangle(505, 10, 35, 35, YELLOW);
     DrawRectangle(550, 10, 35, 35, BLACK);
+    //purple
+    DrawRectangle(370, 58, 35, 35, PURPLE);
+    //brown
+    DrawRectangle(415, 58, 35, 35, BROWN);
+    DrawRectangle(460, 58, 35, 35, DARKGREEN);
+    DrawRectangle(505, 58, 35, 35, GRAY);
+    DrawRectangle(550, 58, 35, 35, DARKBLUE);
     // Open button
     DrawRectangle(610, 10, 80, 38, WHITE);
     DrawText("Open", 628, 19, 18, BLACK);
@@ -102,6 +109,9 @@ void drawToolbar()
     // Zoom Out
     DrawRectangle(100, 58, 80, 35, WHITE);
     DrawText("Zoom -", 105, 66, 18, BLACK);
+    // Close button
+    DrawRectangle(965, 10, 30, 38, RED);
+    DrawText("X", 974, 18, 22, WHITE);
 }
 bool display(Picture& img, int fps) {
     if (g_window_closed) return false;

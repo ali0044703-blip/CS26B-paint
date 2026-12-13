@@ -49,7 +49,31 @@ void setYellow()
     brushGreen = 255;
     brushBlue = 0;
 }
-
+void setPurple() {
+    brushRed = 180;
+    brushGreen = 0;
+    brushBlue = 255;
+}
+void setDarkgreen() {
+    brushRed = 0;
+    brushGreen = 100;
+    brushBlue = 0;
+}
+void setBrown() {
+    brushRed = 135;
+    brushGreen = 69;
+    brushBlue = 19;
+}
+void setGrey() {
+    brushRed = 128;
+    brushGreen = 128;
+    brushBlue = 128;
+}
+void setNavyblue() {
+    brushRed = 0;
+    brushGreen = 0;
+    brushBlue = 128;
+}
 void selectBrushColor(int key)
 {
     if (key == '1')
@@ -62,6 +86,8 @@ void selectBrushColor(int key)
         setYellow();
     else if (key == '5')
         setBlack();
+    else if (key == '6')
+        setPurple;
 }
 
 bool loadbmp(const char* filename, Picture& img)
@@ -308,47 +334,50 @@ int main()
     while (display(img, 60))
     {
         // Keyboard colors
-        if (is_key_pressed('1'))
-            selectBrushColor('1');
+        //if (is_key_pressed('1'))
+        //    selectBrushColor('1');
 
-        if (is_key_pressed('2'))
-            selectBrushColor('2');
+        //if (is_key_pressed('2'))
+        //    selectBrushColor('2');
 
-        if (is_key_pressed('3'))
-            selectBrushColor('3');
+        //if (is_key_pressed('3'))
+        //    selectBrushColor('3');
 
-        if (is_key_pressed('4'))
-            selectBrushColor('4');
+        //if (is_key_pressed('4'))
+        //    selectBrushColor('4');
 
-        if (is_key_pressed('5'))
-            selectBrushColor('5');
+        //if (is_key_pressed('5'))
+        //    selectBrushColor('5');
 
-        if (is_key_pressed('Q'))
-            close_display();
+        //if (is_key_pressed('6'))
+        //    selectBrushColor('6');
 
-        // Open BMP
-        if (is_key_pressed('O'))
-            openBMP(img);
+        //if (is_key_pressed('Q'))
+        //    close_display();
 
-        // Save BMP
-        if (is_key_pressed('S'))
-        {
-            char filename[100];
+        //// Open BMP
+        //if (is_key_pressed('O'))
+        //    openBMP(img);
 
-            cout << "Enter filename to save: ";
-            cin >> filename;
+        //// Save BMP
+        //if (is_key_pressed('S'))
+        //{
+        //    char filename[100];
 
-            if (savebmp(filename, img))
-                cout << "Image saved successfully!" << endl;
-            else
-                cout << "Unable to save image!" << endl;
-        }
+        //    cout << "Enter filename to save: ";
+        //    cin >> filename;
 
-        if (is_key_pressed('R'))
-            shape = 1;
+        //    if (savebmp(filename, img))
+        //        cout << "Image saved successfully!" << endl;
+        //    else
+        //        cout << "Unable to save image!" << endl;
+        //}
 
-        if (is_key_pressed('P'))
-            shape = 0;
+        //if (is_key_pressed('R'))
+        //    shape = 1;
+
+        //if (is_key_pressed('P'))
+        //    shape = 0;
 
         // Toolbar buttons
         if (is_mouse_left_pressed())
@@ -375,6 +404,17 @@ int main()
 
                     setZoom(currentZoom);
                 }
+                //purple
+                else if (pos.x >= 370 && pos.x < 405)
+                    setPurple();
+                else if (pos.x >= 415 && pos.x <= 450)
+                    setBrown();
+                else if (pos.x >= 460 && pos.x <= 495)
+                    setDarkgreen();
+                else if (pos.x >= 505 && pos.x <= 540)
+                    setGrey();
+                else if (pos.x >= 550 && pos.x <= 585)
+                    setNavyblue();
             }
 
             // First toolbar line
@@ -406,7 +446,6 @@ int main()
 
                 else if (pos.x >= 550 && pos.x <= 585)
                     setBlack();
-
                 // Open button
                 else if (pos.x >= 610 && pos.x <= 690)
                     openBMP(img);
@@ -450,6 +489,9 @@ int main()
                         y++;
                     }
                 }
+                //close
+                else if (pos.x >= 965 && pos.x <= 995)
+                    close_display();
             }
         }
 
