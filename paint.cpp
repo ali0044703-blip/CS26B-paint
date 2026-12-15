@@ -305,7 +305,7 @@ int endx, endy;
 bool drawing = false;
 
 float currentZoom = 1.0;
-void blueTint(Picture& img)
+void grayTint(Picture& img)
 {
     int y = 0;
 
@@ -315,15 +315,13 @@ void blueTint(Picture& img)
 
         while (x < img.W)
         {
-            int v = img.pic[y][x][2] + 30;
+            int v = (img.pic[y][x][0] +
+                img.pic[y][x][1] +
+                img.pic[y][x][2]) / 3;
 
-            if (v > 255)
-            {
-                v = 255;
-            }
-
+            img.pic[y][x][0] = v;
+            img.pic[y][x][1] = v;
             img.pic[y][x][2] = v;
-
             x++;
         }
 
@@ -380,6 +378,71 @@ void GreenTint(Picture& img)
         y++;
     }
 }
+void mirror(Picture& img, bool horizontal)
+{
+    if (horizontal)
+    {
+        int r = 0;
+
+        while (r < img.H)
+        {
+            int c = 0;
+
+            while (c < img.W / 2)
+            {
+                int opposite_c = img.W - 1 - c;
+                int channel = 0;
+
+                while (channel < 3)
+                {
+                    unsigned char temp = img.pic[r][c][channel];
+
+                    img.pic[r][c][channel] =
+                        img.pic[r][opposite_c][channel];
+
+                    img.pic[r][opposite_c][channel] = temp;
+
+                    channel++;
+                }
+
+                c++;
+            }
+
+            r++;
+        }
+    }
+    else 
+    {
+        int r = 0;
+
+        while (r < img.H / 2)
+        {
+            int opposite_r = img.H - 1 - r;
+            int c = 0;
+
+            while (c < img.W)
+            {
+                int channel = 0;
+
+                while (channel < 3)
+                {
+                    unsigned char temp = img.pic[r][c][channel];
+
+                    img.pic[r][c][channel] =
+                        img.pic[opposite_r][c][channel];
+
+                    img.pic[opposite_r][c][channel] = temp;
+
+                    channel++;
+                }
+
+                c++;
+            }
+
+            r++;
+        }
+    }
+}
 int main()
 {
     img.W = 1000;
@@ -403,7 +466,7 @@ int main()
         y++;
     }
 
-    cout << "Hold left mouse: paint | Q: quit\n";
+   // cout << "Hold left mouse: paint | Q: quit\n";
 
     while (display(img, 60))
     {
@@ -457,54 +520,7 @@ int main()
         if (is_mouse_left_pressed())
         {
             Position pos = get_mouse_pos();
-
-            // Second toolbar line: Zoom
-            if (pos.y >= 58 && pos.y <= 93)
-            {
-                // Zoom In
-                if (pos.x >= 10 && pos.x <= 90)
-                {
-                    if (currentZoom < 3.0)
-                        currentZoom += 0.25;
-
-                    setZoom(currentZoom);
-                }
-
-                // Zoom Out
-                else if (pos.x >= 100 && pos.x <= 180)
-                {
-                    if (currentZoom > 0.50)
-                        currentZoom -= 0.25;
-
-                    setZoom(currentZoom);
-                }
-                //purple
-                else if (pos.x >= 370 && pos.x < 405)
-                    setPurple();
-                else if (pos.x >= 415 && pos.x <= 450)
-                    setBrown();
-                else if (pos.x >= 460 && pos.x <= 495)
-                    setDarkgreen();
-                else if (pos.x >= 505 && pos.x <= 540)
-                    setGrey();
-                else if (pos.x >= 550 && pos.x <= 585)
-                    setNavyblue();
-                else if (pos.x >= 200 && pos.x <= 280)
-                    shape = 5;
-                else if (pos.x >= 290 && pos.x <= 360)
-                    shape = 6;
-                //bluetint
-                else if (pos.x >= 610 && pos.x <= 690)
-                    blueTint(img);
-                //redtint
-                else if (pos.x >= 700 && pos.x <= 780)
-                    redTint(img);
-                else if (pos.x >= 800 && pos.x <= 880)
-                    GreenTint(img);
-            }
-
-            // First toolbar line
-            else if (pos.y <= 48)
+            if (pos.y <= 48)
             {
                 if (pos.x >= 10 && pos.x <= 90)
                     shape = 0;
@@ -578,6 +594,54 @@ int main()
                 //close
                 else if (pos.x >= 965 && pos.x <= 995)
                     close_display();
+            }
+            else if (pos.y >= 58 && pos.y <= 93)
+            {
+                // Zoom In
+                if (pos.x >= 10 && pos.x <= 90)
+                {
+                    if (currentZoom < 3.0)
+                        currentZoom += 0.25;
+
+                    setZoom(currentZoom);
+                }
+
+                // Zoom Out
+                else if (pos.x >= 100 && pos.x <= 180)
+                {
+                    if (currentZoom > 0.50)
+                        currentZoom -= 0.25;
+
+                    setZoom(currentZoom);
+                }
+                //purple
+                else if (pos.x >= 370 && pos.x < 405)
+                    setPurple();
+                else if (pos.x >= 415 && pos.x <= 450)
+                    setBrown();
+                else if (pos.x >= 460 && pos.x <= 495)
+                    setDarkgreen();
+                else if (pos.x >= 505 && pos.x <= 540)
+                    setGrey();
+                else if (pos.x >= 550 && pos.x <= 585)
+                    setNavyblue();
+                else if (pos.x >= 200 && pos.x <= 280)
+                    shape = 5;
+                else if (pos.x >= 290 && pos.x <= 360)
+                    shape = 6;
+                //graytint
+                else if (pos.x >= 610 && pos.x <= 690)
+                    grayTint(img);
+                //redtint
+                else if (pos.x >= 700 && pos.x <= 780)
+                    redTint(img);
+                else if (pos.x >= 800 && pos.x <= 880)
+                    GreenTint(img);
+                //morror button
+                else if (pos.x >= 890 && pos.x <= 910)
+                    mirror(img, true);
+                else if (pos.x >= 920 && pos.x <= 970)
+                    mirror(img, false);
             }
         }
 
