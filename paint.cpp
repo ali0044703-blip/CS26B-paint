@@ -6,7 +6,7 @@
 #include <fstream>
 #include <cstdint>
 #include <cmath>
-
+#include "feature.h"
 using namespace std;
 
 Picture img;
