@@ -64,7 +64,7 @@ static void sync_texture(const Picture& img) {
 //visualization on canvas
 void drawToolbar()
 {
-    DrawRectangle(0, 0, 1000, 150, LIGHTGRAY);
+    DrawRectangle(0, 0, 1000, 135, LIGHTGRAY);
     DrawRectangle(10, 10, 80, 38, WHITE);
     DrawText("Brush", 25, 19, 18, BLACK);
 
@@ -131,6 +131,13 @@ void drawToolbar()
     DrawText("H-M", 895, 66, 16, BLACK);
     DrawRectangle(945, 58, 50, 38, WHITE);
     DrawText("V-M", 950, 66, 16, BLACK);
+    //border
+    DrawRectangle(10, 105, 60, 25, WHITE);
+    DrawText("Border", 13, 110, 17, BLACK);
+    // Frame button
+    DrawRectangle(80, 105, 60, 25, WHITE);
+    DrawText("Frame", 88, 110, 17, BLACK);
+
 }
 bool display(Picture& img, int fps) {
     if (g_window_closed) return false;

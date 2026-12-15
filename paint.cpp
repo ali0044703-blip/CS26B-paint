@@ -10,7 +10,9 @@
 using namespace std;
 
 Picture img;
-
+int imageW = 0;
+int imageH = 0;
+bool imageopen = false;
 unsigned char brushRed = 0;
 unsigned char brushGreen = 0;
 unsigned char brushBlue = 0;
@@ -87,7 +89,7 @@ void selectBrushColor(int key)
     else if (key == '5')
         setBlack();
     else if (key == '6')
-        setPurple;
+        setPurple();
 }
 
 bool loadbmp(const char* filename, Picture& img)
@@ -197,7 +199,9 @@ bool loadbmp(const char* filename, Picture& img)
 
         y--;
     }
-
+    imageW = width;
+    imageH = height;
+    imageopen = true;
     return true;
 }
 
@@ -378,19 +382,19 @@ void GreenTint(Picture& img)
         y++;
     }
 }
-void mirror(Picture& img, bool horizontal)
+void mirror(Picture& img, bool horizontal,int width,int height)
 {
     if (horizontal)
     {
         int r = 0;
 
-        while (r < img.H)
+        while (r < height)
         {
             int c = 0;
 
-            while (c < img.W / 2)
+            while (c < width / 2)
             {
-                int opposite_c = img.W - 1 - c;
+                int opposite_c = width - 1 - c;
                 int channel = 0;
 
                 while (channel < 3)
@@ -415,12 +419,12 @@ void mirror(Picture& img, bool horizontal)
     {
         int r = 0;
 
-        while (r < img.H / 2)
+        while (r < height / 2)
         {
-            int opposite_r = img.H - 1 - r;
+            int opposite_r = height - 1 - r;
             int c = 0;
 
-            while (c < img.W)
+            while (c < width)
             {
                 int channel = 0;
 
@@ -443,10 +447,119 @@ void mirror(Picture& img, bool horizontal)
         }
     }
 }
+void addBorder(int thickness,int width,int height)
+{
+    if (thickness <= 0 || width <= 0 || height <= 0)
+        return;
+
+    int r = 0;
+
+    while (r < height)
+    {
+        int c = 0;
+
+        while (c < width)
+        {
+            if (r < thickness || r >= height - thickness ||
+                c < thickness || c >= width - thickness)
+            {
+                img.pic[r][c][0] = brushRed;
+                img.pic[r][c][1] = brushGreen;
+                img.pic[r][c][2] = brushBlue;
+            }
+
+            c++;
+        }
+
+        r++;
+    }
+}
+void addFrame(int thickness)
+{
+    if (thickness <= 0)
+        return;
+
+    // If no image is open, add frame inside canvas
+    if (imageopen == false)
+    {
+        addBorder(thickness, img.W, img.H);
+        return;
+    }
+
+    // Check available space around opened image
+    int max_t_w = (1000 - imageW) / 2;
+    int max_t_h = (1000 - imageH) / 2;
+
+    if (max_t_w < thickness)
+        thickness = max_t_w;
+
+    if (max_t_h < thickness)
+        thickness = max_t_h;
+
+    if (thickness <= 0)
+        return;
+
+    int oldW = imageW;
+    int oldH = imageH;
+
+    int newW = oldW + 2 * thickness;
+    int newH = oldH + 2 * thickness;
+
+    // Move original image pixels
+    int r = oldH - 1;
+
+    while (r >= 0)
+    {
+        int c = oldW - 1;
+
+        while (c >= 0)
+        {
+            int channel = 0;
+
+            while (channel < 3)
+            {
+                img.pic[r + thickness][c + thickness][channel] =
+                    img.pic[r][c][channel];
+
+                channel++;
+            }
+
+            c--;
+        }
+
+        r--;
+    }
+
+    // Add frame around opened image
+    r = 0;
+
+    while (r < newH)
+    {
+        int c = 0;
+
+        while (c < newW)
+        {
+            if (r < thickness || r >= newH - thickness ||
+                c < thickness || c >= newW - thickness)
+            {
+                img.pic[r][c][0] = brushRed;
+                img.pic[r][c][1] = brushGreen;
+                img.pic[r][c][2] = brushBlue;
+            }
+
+            c++;
+        }
+
+        r++;
+    }
+
+    imageW = newW;
+    imageH = newH;
+}
 int main()
 {
     img.W = 1000;
-    img.H = 800;
+    img.H = 730;
 
     int y = 0;
 
@@ -466,7 +579,7 @@ int main()
         y++;
     }
 
-   // cout << "Hold left mouse: paint | Q: quit\n";
+    // cout << "Hold left mouse: paint | Q: quit\n";
 
     while (display(img, 60))
     {
@@ -637,14 +750,36 @@ int main()
                     redTint(img);
                 else if (pos.x >= 800 && pos.x <= 880)
                     GreenTint(img);
-                //morror button
-                else if (pos.x >= 890 && pos.x <= 910)
-                    mirror(img, true);
-                else if (pos.x >= 920 && pos.x <= 970)
-                    mirror(img, false);
+                // Horizontal mirror
+                else if (pos.x >= 890 && pos.x <= 940)
+                {
+                    if (imageopen == true)
+                        mirror(img, true, imageW, imageH);
+                    else
+                        mirror(img, true, img.W, img.H);
+                }
+                // Vertical mirror
+                else if (pos.x >= 945 && pos.x <= 995)
+                {
+                    if (imageopen == true)
+                        mirror(img, false, imageW, imageH);
+                    else
+                        mirror(img, false, img.W, img.H);
+                }
+            }
+            else if (pos.y >= 105 && pos.y <= 130) 
+            {    
+                if (pos.x >= 10 && pos.x <= 70)
+                    if (imageopen == true) {
+                        addBorder(10, imageW, imageH);
+                    }
+                    else {
+                        addBorder(10, img.W, img.H);
+                    }
+                else if (pos.x >= 80 && pos.x <= 140)
+                    addFrame(20);
             }
         }
-
         // Start rectangle or circle
         if (is_mouse_left_pressed() && (shape == 1 || shape == 2 || shape==4 || shape==5 || shape==6 ))
         {
@@ -938,7 +1073,6 @@ int main()
             }
         }
     }
-
     return 0;
 }
 /*
